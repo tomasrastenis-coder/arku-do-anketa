@@ -1,0 +1,36 @@
+@import "tailwindcss";
+
+:root {
+  --navy: #0f2744;
+  --navy-soft: #1b3a5f;
+  --teal: #0f766e;
+  --teal-soft: #ccfbf1;
+  --slate: #eef2f6;
+  --ink: #1e293b;
+  --muted: #64748b;
+  --line: #dbe3ec;
+  --card: #ffffff;
+  --danger: #b42318;
+  --changed: #b45309;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--slate);
+  font-family: var(--font-sans), "Segoe UI", sans-serif;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}

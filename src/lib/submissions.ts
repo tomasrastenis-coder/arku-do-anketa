@@ -1,0 +1,175 @@
+import { randomUUID } from "node:crypto";
+import { sql } from "./db";
+import {
+  PART1_FIELDS,
+  QUESTIONS,
+  formatPart1Value,
+  isVisible,
+  originalPart1Value,
+  part1Changed,
+  type FormState,
+} from "./form";
+import { sendSubmissionEmail, type NotificationStatus } from "./notify";
+
+export type AnswerRecord = {
+  id: string;
+  question: string;
+  wordField: string;
+  value: string;
+};
+
+export type Part1Change = {
+  id: string;
+  label: string;
+  wordField: string;
+  original: string;
+  submitted: string;
+};
+
+export type SubmissionPayload = {
+  answers: AnswerRecord[];
+  part1Changes: Part1Change[];
+  part1UnchangedCount: number;
+};
+
+export type SubmissionRecord = {
+  id: string;
+  submittedAt: string;
+  submittedAtVilnius: string;
+  submitterName: string;
+  payload: SubmissionPayload;
+  notificationStatus: NotificationStatus;
+  notificationDetail: string | null;
+  stage: string | null;
+};
+
+function vilniusNow(): { iso: string; label: string } {
+  const now = new Date();
+  const label = new Intl.DateTimeFormat("lt-LT", {
+    timeZone: "Europe/Vilnius",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  }).format(now);
+  return { iso: now.toISOString(), label };
+}
+
+export function buildPayload(state: FormState): SubmissionPayload {
+  const answers: AnswerRecord[] = [];
+  const part1Changes: Part1Change[] = [];
+
+  for (const field of PART1_FIELDS) {
+    const submitted = formatPart1Value(state, field);
+    answers.push({
+      id: field.id,
+      question: field.label,
+      wordField: field.wordField,
+      value: submitted,
+    });
+    if (part1Changed(state, field)) {
+      part1Changes.push({
+        id: field.id,
+        label: field.label,
+        wordField: field.wordField,
+        original: originalPart1Value(field),
+        submitted,
+      });
+    }
+  }
+
+  for (const question of QUESTIONS) {
+    if (!isVisible(question, state.answers)) continue;
+    const value =
+      question.kind === "checkbox"
+        ? state.confirmed
+          ? "Tvirtinu, kad pateikta informacija teisinga"
+          : ""
+        : (state.answers[question.id] ?? "").trim();
+    answers.push({
+      id: question.id,
+      question: question.kind === "checkbox" ? "Patvirtinimas" : question.label,
+      wordField: question.wordField,
+      value,
+    });
+  }
+
+  return {
+    answers,
+    part1Changes,
+    part1UnchangedCount: PART1_FIELDS.length - part1Changes.length,
+  };
+}
+
+export async function saveSubmission(state: FormState, stage: string | null): Promise<SubmissionRecord> {
+  const id = randomUUID();
+  const time = vilniusNow();
+  const payload = buildPayload(state);
+  const submitterName = `${(state.answers["11.1"] ?? "").trim()} ${(state.answers["11.2"] ?? "").trim()}`.trim();
+
+  await sql(
+    `insert into submissions
+      (id, submitted_at, submitted_at_vilnius, submitter_name, payload, notification_status, notification_detail, stage)
+     values ($1, $2, $3, $4, $5::jsonb, $6, $7, $8)`,
+    [id, time.iso, time.label, submitterName, JSON.stringify(payload), "pending", null, stage],
+  );
+
+  const notification = await sendSubmissionEmail({
+    submitterName,
+    submittedAtVilnius: time.label,
+    changedCount: payload.part1Changes.length,
+    reviewPath: "/atsakymai",
+  });
+
+  await sql(
+    `update submissions set notification_status = $2, notification_detail = $3 where id = $1`,
+    [id, notification.status, notification.detail ?? null],
+  );
+
+  return {
+    id,
+    submittedAt: time.iso,
+    submittedAtVilnius: time.label,
+    submitterName,
+    payload,
+    notificationStatus: notification.status,
+    notificationDetail: notification.detail ?? null,
+    stage,
+  };
+}
+
+type Row = {
+  id: string;
+  submitted_at: string | Date;
+  submitted_at_vilnius: string;
+  submitter_name: string;
+  payload: SubmissionPayload | string;
+  notification_status: NotificationStatus;
+  notification_detail: string | null;
+  stage: string | null;
+};
+
+function parsePayload(payload: SubmissionPayload | string): SubmissionPayload {
+  if (typeof payload === "string") return JSON.parse(payload) as SubmissionPayload;
+  return payload;
+}
+
+export async function listSubmissions(): Promise<SubmissionRecord[]> {
+  const rows = await sql<Row>(
+    `select id, submitted_at, submitted_at_vilnius, submitter_name, payload, notification_status, notification_detail, stage
+     from submissions
+     order by submitted_at desc`,
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    submittedAt: typeof row.submitted_at === "string" ? row.submitted_at : row.submitted_at.toISOString(),
+    submittedAtVilnius: row.submitted_at_vilnius,
+    submitterName: row.submitter_name,
+    payload: parsePayload(row.payload),
+    notificationStatus: row.notification_status,
+    notificationDetail: row.notification_detail,
+    stage: row.stage,
+  }));
+}
