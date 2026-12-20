@@ -131,9 +131,6 @@ export async function saveSubmission(state: FormState, stage: string | null): Pr
       id,
       submittedAtVilnius: time.label,
       submittedAtIso: time.iso,
-      submitterName,
-      state,
-      payload,
     }),
   );
 
@@ -176,13 +173,8 @@ function parsePayload(payload: SubmissionPayload | string): SubmissionPayload {
   return payload;
 }
 
-export async function listSubmissions(): Promise<SubmissionRecord[]> {
-  const rows = await sql<Row>(
-    `select id, submitted_at, submitted_at_vilnius, submitter_name, payload, notification_status, notification_detail, webhook_status, webhook_detail, stage
-     from submissions
-     order by submitted_at desc`,
-  );
-  return rows.map((row) => ({
+function mapRow(row: Row): SubmissionRecord {
+  return {
     id: row.id,
     submittedAt: typeof row.submitted_at === "string" ? row.submitted_at : row.submitted_at.toISOString(),
     submittedAtVilnius: row.submitted_at_vilnius,
@@ -193,5 +185,24 @@ export async function listSubmissions(): Promise<SubmissionRecord[]> {
     webhookStatus: row.webhook_status ?? "not_configured",
     webhookDetail: row.webhook_detail,
     stage: row.stage,
-  }));
+  };
+}
+
+export async function getSubmission(id: string): Promise<SubmissionRecord | null> {
+  const rows = await sql<Row>(
+    `select id, submitted_at, submitted_at_vilnius, submitter_name, payload, notification_status, notification_detail, webhook_status, webhook_detail, stage
+     from submissions
+     where id = $1`,
+    [id],
+  );
+  return rows[0] ? mapRow(rows[0]) : null;
+}
+
+export async function listSubmissions(): Promise<SubmissionRecord[]> {
+  const rows = await sql<Row>(
+    `select id, submitted_at, submitted_at_vilnius, submitter_name, payload, notification_status, notification_detail, webhook_status, webhook_detail, stage
+     from submissions
+     order by submitted_at desc`,
+  );
+  return rows.map(mapRow);
 }
