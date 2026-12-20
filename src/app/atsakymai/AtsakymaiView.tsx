@@ -2,9 +2,16 @@
 
 import type { SubmissionRecord } from "@/lib/submissions";
 
-function statusLabel(status: SubmissionRecord["notificationStatus"]) {
+function emailStatusLabel(status: SubmissionRecord["notificationStatus"]) {
   if (status === "sent") return "Išsiųsta";
   if (status === "not_configured") return "El. paštas nesukonfigūruotas";
+  if (status === "error") return "Klaida siunčiant";
+  return status;
+}
+
+function webhookStatusLabel(status: SubmissionRecord["webhookStatus"]) {
+  if (status === "sent") return "Išsiųsta";
+  if (status === "not_configured") return "Webhook nesukonfigūruotas";
   if (status === "error") return "Klaida siunčiant";
   return status;
 }
@@ -74,8 +81,12 @@ export function AtsakymaiView({
                 <h2 className="text-lg font-semibold text-[#0f2744]">{submission.submitterName}</h2>
                 <p className="text-sm text-slate-500">{submission.submittedAtVilnius} (Europe/Vilnius)</p>
                 <p className="mt-1 text-sm text-slate-600">
-                  Pranešimas: {statusLabel(submission.notificationStatus)}
+                  El. paštas: {emailStatusLabel(submission.notificationStatus)}
                   {submission.notificationDetail ? ` · ${submission.notificationDetail}` : ""}
+                </p>
+                <p className="mt-1 text-sm text-slate-600">
+                  Webhook: {webhookStatusLabel(submission.webhookStatus)}
+                  {submission.webhookDetail ? ` · ${submission.webhookDetail}` : ""}
                 </p>
               </div>
               <button

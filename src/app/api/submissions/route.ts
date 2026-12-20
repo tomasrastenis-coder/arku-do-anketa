@@ -6,16 +6,52 @@ export const dynamic = "force-dynamic";
 
 const MAX_BODY = 80_000;
 
-export async function POST(request: Request) {
-  const length = Number(request.headers.get("content-length") ?? "0");
-  if (length > MAX_BODY) {
-    return Response.json({ error: "Per didelė užklausa." }, { status: 413 });
+class BodyTooLargeError extends Error {}
+
+async function readJsonBody(request: Request): Promise<unknown> {
+  const declared = request.headers.get("content-length");
+  if (declared !== null && declared !== "") {
+    const length = Number(declared);
+    if (!Number.isFinite(length) || length > MAX_BODY) {
+      throw new BodyTooLargeError();
+    }
   }
 
+  if (!request.body) {
+    throw new SyntaxError("empty");
+  }
+
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > MAX_BODY) {
+      await reader.cancel();
+      throw new BodyTooLargeError();
+    }
+    chunks.push(value);
+  }
+
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+export async function POST(request: Request) {
   let body: unknown;
   try {
-    body = await request.json();
-  } catch {
+    body = await readJsonBody(request);
+  } catch (error) {
+    if (error instanceof BodyTooLargeError) {
+      return Response.json({ error: "Per didelė užklausa." }, { status: 413 });
+    }
     return Response.json({ error: "Neteisingas JSON." }, { status: 400 });
   }
 

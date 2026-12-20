@@ -10,6 +10,7 @@ import {
   type FormState,
 } from "./form";
 import { sendSubmissionEmail, type NotificationStatus } from "./notify";
+import { buildWebhookBody, sendSubmissionWebhook } from "./webhook";
 
 export type AnswerRecord = {
   id: string;
@@ -40,6 +41,8 @@ export type SubmissionRecord = {
   payload: SubmissionPayload;
   notificationStatus: NotificationStatus;
   notificationDetail: string | null;
+  webhookStatus: NotificationStatus;
+  webhookDetail: string | null;
   stage: string | null;
 };
 
@@ -111,9 +114,9 @@ export async function saveSubmission(state: FormState, stage: string | null): Pr
 
   await sql(
     `insert into submissions
-      (id, submitted_at, submitted_at_vilnius, submitter_name, payload, notification_status, notification_detail, stage)
-     values ($1, $2, $3, $4, $5::jsonb, $6, $7, $8)`,
-    [id, time.iso, time.label, submitterName, JSON.stringify(payload), "pending", null, stage],
+      (id, submitted_at, submitted_at_vilnius, submitter_name, payload, notification_status, notification_detail, webhook_status, webhook_detail, stage)
+     values ($1, $2, $3, $4, $5::jsonb, $6, $7, $8, $9, $10)`,
+    [id, time.iso, time.label, submitterName, JSON.stringify(payload), "pending", null, "pending", null, stage],
   );
 
   const notification = await sendSubmissionEmail({
@@ -123,9 +126,22 @@ export async function saveSubmission(state: FormState, stage: string | null): Pr
     reviewPath: "/atsakymai",
   });
 
+  const webhook = await sendSubmissionWebhook(
+    buildWebhookBody({
+      id,
+      submittedAtVilnius: time.label,
+      submittedAtIso: time.iso,
+      submitterName,
+      state,
+      payload,
+    }),
+  );
+
   await sql(
-    `update submissions set notification_status = $2, notification_detail = $3 where id = $1`,
-    [id, notification.status, notification.detail ?? null],
+    `update submissions
+     set notification_status = $2, notification_detail = $3, webhook_status = $4, webhook_detail = $5
+     where id = $1`,
+    [id, notification.status, notification.detail ?? null, webhook.status, webhook.detail ?? null],
   );
 
   return {
@@ -136,6 +152,8 @@ export async function saveSubmission(state: FormState, stage: string | null): Pr
     payload,
     notificationStatus: notification.status,
     notificationDetail: notification.detail ?? null,
+    webhookStatus: webhook.status,
+    webhookDetail: webhook.detail ?? null,
     stage,
   };
 }
@@ -148,6 +166,8 @@ type Row = {
   payload: SubmissionPayload | string;
   notification_status: NotificationStatus;
   notification_detail: string | null;
+  webhook_status: NotificationStatus | null;
+  webhook_detail: string | null;
   stage: string | null;
 };
 
@@ -158,7 +178,7 @@ function parsePayload(payload: SubmissionPayload | string): SubmissionPayload {
 
 export async function listSubmissions(): Promise<SubmissionRecord[]> {
   const rows = await sql<Row>(
-    `select id, submitted_at, submitted_at_vilnius, submitter_name, payload, notification_status, notification_detail, stage
+    `select id, submitted_at, submitted_at_vilnius, submitter_name, payload, notification_status, notification_detail, webhook_status, webhook_detail, stage
      from submissions
      order by submitted_at desc`,
   );
@@ -170,6 +190,8 @@ export async function listSubmissions(): Promise<SubmissionRecord[]> {
     payload: parsePayload(row.payload),
     notificationStatus: row.notification_status,
     notificationDetail: row.notification_detail,
+    webhookStatus: row.webhook_status ?? "not_configured",
+    webhookDetail: row.webhook_detail,
     stage: row.stage,
   }));
 }
