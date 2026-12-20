@@ -6,6 +6,6 @@ Vieno puslapio lietuviška anketa ARKU kredito unijos vadovaujančių asmenų ci
 - `/atsakymai` – pateiktų atsakymų peržiūra
 - `GET /api/submissions` – atsakymų JSON
 
-Duomenys saugomi Postgres (paskelbtoje programėlėje) arba vietinėje PGlite duomenų bazėje. El. pašto pranešimas siunčiamas, kai nustatyti `RESEND_API_KEY` ir `RESEND_FROM`, arba SMTP kintamieji. Webhook siunčiamas, kai nustatytas `WEBHOOK_SECRET`; URL galima pakeisti per `WEBHOOK_URL`.
+Duomenys saugomi Postgres (paskelbtoje programėlėje) arba vietinėje PGlite duomenų bazėje. El. pašto pranešimas siunčiamas, kai nustatyti `RESEND_API_KEY` ir `RESEND_FROM`, arba SMTP kintamieji. Webhook siunčiamas, kai nustatyti `WEBHOOK_URL` ir `WEBHOOK_SECRET`.
 
 Į git nedėkite `.env`, `data/`, `.pglite/` ir tikrų klientų atsakymų.
