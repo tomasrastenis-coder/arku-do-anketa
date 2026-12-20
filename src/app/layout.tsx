@@ -13,7 +13,7 @@ const serif = Source_Serif_4({
 });
 
 export const metadata: Metadata = {
-  title: "ARKU kredito unija – D&O draudimo anketa (BUNDA)",
+  title: "Vadovaujančių asmenų anketa",
   description:
     "Vadovaujančių asmenų civilinės atsakomybės draudimo anketa. Draudimo brokeris Drautoda.",
 };

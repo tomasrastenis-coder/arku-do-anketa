@@ -97,7 +97,9 @@ export function parseIncomingState(body: unknown): FormState | null {
   }
   const kind = raw.part1ResultKind;
   if (kind !== "pelnas" && kind !== "nuostolis" && kind !== "") return null;
+  const klientas = raw.klientas === "arku" ? "arku" : null;
   return {
+    klientas,
     part1,
     part1ResultKind: kind,
     answers,

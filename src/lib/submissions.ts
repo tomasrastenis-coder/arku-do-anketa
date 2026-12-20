@@ -37,6 +37,7 @@ export type SubmissionRecord = {
   id: string;
   submittedAt: string;
   submittedAtVilnius: string;
+  clientName: string;
   submitterName: string;
   payload: SubmissionPayload;
   notificationStatus: NotificationStatus;
@@ -77,7 +78,7 @@ export function buildPayload(state: FormState): SubmissionPayload {
         id: field.id,
         label: field.label,
         wordField: field.wordField,
-        original: originalPart1Value(field),
+        original: originalPart1Value(field, state.klientas),
         submitted,
       });
     }
@@ -111,6 +112,7 @@ export async function saveSubmission(state: FormState, stage: string | null): Pr
   const time = vilniusNow();
   const payload = buildPayload(state);
   const submitterName = `${(state.answers["11.1"] ?? "").trim()} ${(state.answers["11.2"] ?? "").trim()}`.trim();
+  const clientName = (state.part1["1.1"] ?? "").trim();
 
   await sql(
     `insert into submissions
@@ -145,6 +147,7 @@ export async function saveSubmission(state: FormState, stage: string | null): Pr
     id,
     submittedAt: time.iso,
     submittedAtVilnius: time.label,
+    clientName,
     submitterName,
     payload,
     notificationStatus: notification.status,
@@ -178,6 +181,7 @@ function mapRow(row: Row): SubmissionRecord {
     id: row.id,
     submittedAt: typeof row.submitted_at === "string" ? row.submitted_at : row.submitted_at.toISOString(),
     submittedAtVilnius: row.submitted_at_vilnius,
+    clientName: parsePayload(row.payload).answers.find((answer) => answer.id === "1.1")?.value?.trim() || row.submitter_name,
     submitterName: row.submitter_name,
     payload: parsePayload(row.payload),
     notificationStatus: row.notification_status,

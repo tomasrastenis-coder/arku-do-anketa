@@ -27,9 +27,9 @@ export async function sendSubmissionEmail(input: {
     return { status: "not_configured" };
   }
 
-  const subject = `Nauja ARKU D&O anketa: ${input.submitterName}`;
+  const subject = `Nauja vadovaujančių asmenų anketa: ${input.submitterName}`;
   const text = [
-    "Gauta nauja ARKU kredito unijos vadovaujančių asmenų civilinės atsakomybės draudimo anketa.",
+    "Gauta nauja vadovaujančių asmenų civilinės atsakomybės draudimo anketa.",
     "",
     `Pateikė: ${input.submitterName}`,
     `Laikas: ${input.submittedAtVilnius} (Europe/Vilnius)`,

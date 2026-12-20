@@ -1,10 +1,21 @@
-export const STORAGE_KEY = "arku-do-anketa-draft-v1";
+export const STORAGE_KEY = "do-anketa-draft-v2";
+
+export const APP_TITLE = "Vadovaujančių asmenų anketa";
+export const APP_SUBTITLE = "Vadovaujančių asmenų civilinės atsakomybės draudimo anketa";
 
 export const INTRO =
+  "Laba diena,\nesu Tomas Rastenis iš draudimo brokerio Drautoda. Rengiame Jūsų įmonės vadovaujančių asmenų civilinės atsakomybės draudimo (D&O) užklausą, todėl prašome užpildyti šią anketą pagal BUNDA formą. Užtruksite apie 10 minučių.";
+
+export const INTRO_ARKU =
   "Laba diena,\nesu Tomas Rastenis iš draudimo brokerio Drautoda. Rengiame Jūsų kredito unijos vadovaujančių asmenų civilinės atsakomybės draudimo (D&O) užklausą, todėl prašome užpildyti šią anketą pagal BUNDA formą. Dalį duomenų jau įrašėme iš viešų šaltinių – prašome juos patikrinti, o kitus klausimus užpildyti. Užtruksite apie 10 minučių.";
 
 export const PART1_NOTE =
+  "Užpildykite draudėjo duomenis. Privalomi laukai pažymėti „*“.";
+
+export const PART1_NOTE_ARKU =
   "Šiuos duomenis paėmėme iš viešų šaltinių (Lietuvos bankas, Registrų centras / rekvizitai.lt, 2025 m. finansinės ataskaitos). Peržiūrėkite – jei viskas teisinga, nieko keisti nereikia; jei kas nors netikslu, pataisykite tiesiai laukelyje.";
+
+export type ClientPreset = "arku" | null;
 
 export const PART7_NOTE =
   "Į šiuos klausimus atsakykite pasitarę su asmeniu, kuris turi daugiausia informacijos šioje srityje. Atsakymai turi apimti visas norimas apdrausti įmones, įskaitant dabartinius ir buvusius direktorius, vadovus, valdybos narius, stebėtojų tarybos narius ir kitus įgaliotus vadovaujančius asmenis. Klaidinančios ar netikslios informacijos pateikimas gali būti pagrindas pripažinti draudimo sutartį negaliojančia arba atsisakyti mokėti draudimo išmoką.";
@@ -20,7 +31,11 @@ export type Part1Field = {
   kind: "text" | "textarea" | "number" | "date" | "result";
   defaultValue: string;
   defaultKind?: "pelnas" | "nuostolis";
+  arkuValue: string;
+  arkuKind?: "pelnas" | "nuostolis";
+  placeholder: string;
   helper?: string;
+  arkuHelper?: string;
   wordField: string;
   min?: number;
 };
@@ -30,35 +45,45 @@ export const PART1_FIELDS: Part1Field[] = [
     id: "1.1",
     label: "Draudėjo pavadinimas ir įmonės kodas",
     kind: "text",
-    defaultValue: "Kooperatinė bendrovė ARKU kredito unija (įm. k. 112043658)",
+    defaultValue: "",
+    arkuValue: "Kooperatinė bendrovė ARKU kredito unija (įm. k. 112043658)",
+    placeholder: "Pvz., UAB Pavyzdys (įm. k. 123456789)",
     wordField: "Draudėjas / Pavadinimas",
   },
   {
     id: "1.2",
     label: "Adresas",
     kind: "text",
-    defaultValue: "Jonavos g. 30, Kaunas",
+    defaultValue: "",
+    arkuValue: "Jonavos g. 30, Kaunas",
+    placeholder: "Gatvė, miestas",
     wordField: "Draudėjas / Adresas",
   },
   {
     id: "1.3",
     label: "Interneto svetainė",
     kind: "text",
-    defaultValue: "www.arku.lt",
+    defaultValue: "",
+    arkuValue: "www.arku.lt",
+    placeholder: "www.imone.lt",
     wordField: "Draudėjas / El. paštas / www",
   },
   {
     id: "1.4",
     label: "Teisinė forma",
     kind: "text",
-    defaultValue: "kooperatinė bendrovė",
+    defaultValue: "",
+    arkuValue: "kooperatinė bendrovė",
+    placeholder: "Pvz., uždaroji akcinė bendrovė",
     wordField: "Informacija apie Draudėją / Teisinė forma",
   },
   {
     id: "1.5",
     label: "Darbuotojų skaičius 2025-12-31",
     kind: "number",
-    defaultValue: "10",
+    defaultValue: "",
+    arkuValue: "10",
+    placeholder: "Pvz., 10",
     wordField: "Informacija apie Draudėją / Darbuotojų skaičius",
     min: 0,
   },
@@ -66,8 +91,10 @@ export const PART1_FIELDS: Part1Field[] = [
     id: "1.6",
     label: "Įregistravimo data",
     kind: "date",
-    defaultValue: "1997-03-08",
-    helper: "Kredito unija įregistruota daugiau nei prieš dvejus metus.",
+    defaultValue: "",
+    arkuValue: "1997-03-08",
+    placeholder: "",
+    arkuHelper: "Kredito unija įregistruota daugiau nei prieš dvejus metus.",
     wordField:
       "Informacija apie Draudėją / „Įmonė įregistruota daugiau nei prieš du metus“",
   },
@@ -75,37 +102,47 @@ export const PART1_FIELDS: Part1Field[] = [
     id: "1.7",
     label: "Veiklos sritis",
     kind: "text",
-    defaultValue: "kredito unija (kredito įstaiga)",
+    defaultValue: "",
+    arkuValue: "kredito unija (kredito įstaiga)",
+    placeholder: "Pagrindinė veiklos sritis",
     wordField: "Įmonės veikla / Veiklos sritis",
   },
   {
     id: "1.8",
     label: "Pagrindinės veiklos, iš kurių gaunama daugiau kaip 10 % pajamų",
     kind: "textarea",
-    defaultValue: "indėlių priėmimas ir skolinimas nariams",
+    defaultValue: "",
+    arkuValue: "indėlių priėmimas ir skolinimas nariams",
+    placeholder: "Veiklos, iš kurių gaunama daugiau kaip 10 % pajamų",
     wordField: "Įmonės veikla / Įmonės pagrindinės veiklos…",
   },
   {
     id: "1.9",
     label: "Pajamos (apyvarta) 2025 m., tūkst. Eur",
     kind: "number",
-    defaultValue: "829",
-    helper: "Palūkanų pajamos 647 tūkst. Eur + komisinių pajamos 182 tūkst. Eur.",
+    defaultValue: "",
+    arkuValue: "829",
+    placeholder: "Pvz., 829",
+    arkuHelper: "Palūkanų pajamos 647 tūkst. Eur + komisinių pajamos 182 tūkst. Eur.",
     wordField: "Finansiniai duomenys / Pardavimo pajamos / apyvarta",
   },
   {
     id: "1.10",
     label: "Turtas iš viso 2025-12-31, tūkst. Eur",
     kind: "number",
-    defaultValue: "11778",
+    defaultValue: "",
+    arkuValue: "11778",
+    placeholder: "Pvz., 11778",
     wordField: "Finansiniai duomenys / Turtas (iš viso)",
   },
   {
     id: "1.11",
     label: "2025 m. grynasis rezultatas, tūkst. Eur",
     kind: "result",
-    defaultValue: "146",
-    defaultKind: "nuostolis",
+    defaultValue: "",
+    arkuValue: "146",
+    arkuKind: "nuostolis",
+    placeholder: "Pvz., 146",
     helper: "Nurodykite sumą ir ar tai pelnas, ar nuostolis.",
     wordField: "Finansiniai duomenys / Grynasis pelnas / nuostoliai (+ langelis „nuostolis ar pelnas?“)",
   },
@@ -113,7 +150,9 @@ export const PART1_FIELDS: Part1Field[] = [
     id: "1.12",
     label: "Įsipareigojimai iš viso 2025-12-31, tūkst. Eur",
     kind: "number",
-    defaultValue: "11183",
+    defaultValue: "",
+    arkuValue: "11183",
+    placeholder: "Pvz., 11183",
     wordField: "Finansiniai duomenys / Įsipareigojimai (iš viso)",
   },
 ];
@@ -516,7 +555,7 @@ export const QUESTIONS: Question[] = [
 ];
 
 export const SECTIONS = [
-  { id: "1", title: "1 dalis. Ko jau žinome" },
+  { id: "1", title: "1. Draudėjo duomenys" },
   { id: "2", title: "2 dalis. Draudėjas" },
   { id: "3", title: "3 dalis. Draudžiamos įmonės" },
   { id: "4", title: "4 dalis. Įmonės veikla" },
@@ -530,20 +569,39 @@ export const SECTIONS = [
 ];
 
 export type FormState = {
+  klientas: ClientPreset;
   part1: Record<string, string>;
   part1ResultKind: "pelnas" | "nuostolis" | "";
   answers: Record<string, string>;
   confirmed: boolean;
 };
 
-export function emptyFormState(): FormState {
+export function clientPresetFromQuery(value: string | null | undefined): ClientPreset {
+  return value?.trim().toLowerCase() === "arku" ? "arku" : null;
+}
+
+export function draftStorageKey(klientas: ClientPreset): string {
+  return `${STORAGE_KEY}:${klientas ?? "universal"}`;
+}
+
+export function baselineValue(field: Part1Field, klientas: ClientPreset): string {
+  return klientas === "arku" ? field.arkuValue : field.defaultValue;
+}
+
+export function baselineKind(field: Part1Field, klientas: ClientPreset): "pelnas" | "nuostolis" | "" {
+  if (field.kind !== "result") return "";
+  return klientas === "arku" ? (field.arkuKind ?? "") : (field.defaultKind ?? "");
+}
+
+export function emptyFormState(klientas: ClientPreset = null): FormState {
   const part1: Record<string, string> = {};
   for (const field of PART1_FIELDS) {
-    part1[field.id] = field.defaultValue;
+    part1[field.id] = baselineValue(field, klientas);
   }
   return {
+    klientas,
     part1,
-    part1ResultKind: "nuostolis",
+    part1ResultKind: klientas === "arku" ? "nuostolis" : "",
     answers: {},
     confirmed: false,
   };
@@ -558,11 +616,12 @@ export function isVisible(question: Question, answers: Record<string, string>): 
 }
 
 export function part1Changed(state: FormState, field: Part1Field): boolean {
+  if (state.klientas !== "arku") return false;
   const current = (state.part1[field.id] ?? "").trim();
   if (field.kind === "result") {
-    return current !== field.defaultValue || state.part1ResultKind !== field.defaultKind;
+    return current !== baselineValue(field, state.klientas) || state.part1ResultKind !== baselineKind(field, state.klientas);
   }
-  return current !== field.defaultValue;
+  return current !== baselineValue(field, state.klientas);
 }
 
 export function formatPart1Value(state: FormState, field: Part1Field): string {
@@ -574,9 +633,10 @@ export function formatPart1Value(state: FormState, field: Part1Field): string {
   return value;
 }
 
-export function originalPart1Value(field: Part1Field): string {
+export function originalPart1Value(field: Part1Field, klientas: ClientPreset): string {
+  const value = baselineValue(field, klientas);
   if (field.kind === "result") {
-    return `${field.defaultValue} tūkst. Eur ${field.defaultKind}`;
+    return `${value} tūkst. Eur ${baselineKind(field, klientas)}`.trim();
   }
-  return field.defaultValue;
+  return value;
 }

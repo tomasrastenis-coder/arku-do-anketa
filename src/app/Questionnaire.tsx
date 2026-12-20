@@ -1,14 +1,22 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import {
+  APP_SUBTITLE,
+  APP_TITLE,
   INTRO,
+  INTRO_ARKU,
   PART1_FIELDS,
   PART1_NOTE,
+  PART1_NOTE_ARKU,
   PART7_NOTE,
   QUESTIONS,
   SECTIONS,
-  STORAGE_KEY,
+  baselineKind,
+  baselineValue,
+  clientPresetFromQuery,
+  draftStorageKey,
   emptyFormState,
   isVisible,
   part1Changed,
@@ -42,7 +50,9 @@ function Pill({
 }
 
 export function Questionnaire() {
-  const [state, setState] = useState<FormState>(emptyFormState);
+  const searchParams = useSearchParams();
+  const klientas = clientPresetFromQuery(searchParams.get("klientas"));
+  const [state, setState] = useState<FormState>(() => emptyFormState(klientas));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [hydrated, setHydrated] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -51,27 +61,32 @@ export function Questionnaire() {
   const [activeSection, setActiveSection] = useState("1");
 
   useEffect(() => {
+    const base = emptyFormState(klientas);
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(draftStorageKey(klientas));
       if (raw) {
         const parsed = JSON.parse(raw) as FormState;
         if (parsed?.part1 && parsed?.answers) {
           setState({
-            ...emptyFormState(),
+            ...base,
             ...parsed,
-            part1: { ...emptyFormState().part1, ...parsed.part1 },
+            klientas,
+            part1: { ...base.part1, ...parsed.part1 },
           });
+          setHydrated(true);
+          return;
         }
       }
     } catch {
       /* ignore broken drafts */
     }
+    setState(base);
     setHydrated(true);
-  }, []);
+  }, [klientas]);
 
   useEffect(() => {
     if (!hydrated || done) return;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    localStorage.setItem(draftStorageKey(state.klientas), JSON.stringify(state));
   }, [state, hydrated, done]);
 
   useEffect(() => {
@@ -141,7 +156,7 @@ export function Questionnaire() {
         setSubmitError(data.error || "Nepavyko pateikti anketos.");
         return;
       }
-      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(draftStorageKey(state.klientas));
       setDone({ id: data.id ?? "", time: data.submittedAtVilnius ?? "" });
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch {
@@ -181,8 +196,9 @@ export function Questionnaire() {
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-teal-700">Drautoda · BUNDA</p>
             <h1 className="font-[family-name:var(--font-serif)] text-xl text-[#0f2744] md:text-2xl">
-              ARKU kredito unija – vadovaujančių asmenų civilinės atsakomybės draudimo anketa
+              {APP_TITLE}
             </h1>
+            <p className="mt-1 text-sm text-slate-600">{APP_SUBTITLE}</p>
           </div>
         </div>
       </header>
@@ -214,14 +230,14 @@ export function Questionnaire() {
 
       <main className="mx-auto max-w-5xl px-4 py-8">
         <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm md:p-8">
-          <p className="whitespace-pre-line text-base leading-7 text-slate-700">{INTRO}</p>
+          <p className="whitespace-pre-line text-base leading-7 text-slate-700">{klientas === "arku" ? INTRO_ARKU : INTRO}</p>
           <p className="mt-4 text-sm text-slate-500">Žymėjimas „*“ – privalomas klausimas.</p>
         </section>
 
         <form onSubmit={onSubmit} className="mt-6 space-y-6" noValidate>
           <section id="dalis-1" className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm md:p-8">
-            <h2 className="font-[family-name:var(--font-serif)] text-2xl text-[#0f2744]">1 dalis. Ko jau žinome</h2>
-            <p className="mt-3 text-sm leading-6 text-slate-600">{PART1_NOTE}</p>
+            <h2 className="font-[family-name:var(--font-serif)] text-2xl text-[#0f2744]">1. Draudėjo duomenys</h2>
+            <p className="mt-3 text-sm leading-6 text-slate-600">{klientas === "arku" ? PART1_NOTE_ARKU : PART1_NOTE}</p>
             <div className="mt-6 grid gap-4 md:grid-cols-2">
               {PART1_FIELDS.map((field) => {
                 const changed = part1Changed(state, field);
@@ -246,9 +262,12 @@ export function Questionnaire() {
                             type="button"
                             className="text-xs font-medium text-teal-800 underline"
                             onClick={() => {
-                              setPart1(field.id, field.defaultValue);
+                              setPart1(field.id, baselineValue(field, state.klientas));
                               if (field.kind === "result") {
-                                setState((prev) => ({ ...prev, part1ResultKind: field.defaultKind ?? "nuostolis" }));
+                                setState((prev) => ({
+                                  ...prev,
+                                  part1ResultKind: baselineKind(field, state.klientas) || "",
+                                }));
                               }
                               clearError(field.id);
                             }}
@@ -258,11 +277,16 @@ export function Questionnaire() {
                         </span>
                       ) : null}
                     </div>
-                    {field.helper ? <p className="mb-2 text-xs text-slate-500">{field.helper}</p> : null}
+                    {(field.helper || (klientas === "arku" && field.arkuHelper)) ? (
+                      <p className="mb-2 text-xs text-slate-500">
+                        {klientas === "arku" && field.arkuHelper ? field.arkuHelper : field.helper}
+                      </p>
+                    ) : null}
                     {field.kind === "textarea" ? (
                       <textarea
                         id={`f-${field.id}`}
                         rows={3}
+                        placeholder={field.placeholder}
                         value={state.part1[field.id] ?? ""}
                         onChange={(event) => setPart1(field.id, event.target.value)}
                         className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 outline-none focus:border-teal-700"
@@ -271,6 +295,7 @@ export function Questionnaire() {
                       <input
                         id={`f-${field.id}`}
                         type={field.kind === "date" ? "date" : field.kind === "number" || field.kind === "result" ? "number" : "text"}
+                        placeholder={field.placeholder}
                         step={field.id === "1.5" ? "1" : "any"}
                         min={field.min}
                         value={state.part1[field.id] ?? ""}

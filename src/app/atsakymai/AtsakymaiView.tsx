@@ -51,7 +51,8 @@ export function AtsakymaiView({
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-5">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-teal-700">Drautoda</p>
-            <h1 className="font-[family-name:var(--font-serif)] text-2xl text-[#0f2744]">Pateiktos anketos</h1>
+            <h1 className="font-[family-name:var(--font-serif)] text-2xl text-[#0f2744]">Vadovaujančių asmenų anketa</h1>
+            <p className="mt-1 text-sm text-slate-600">Pateiktos anketos</p>
             <p className="mt-1 text-sm text-slate-500">
               Peržiūri: {viewerName || "savininkas"}
               {simulated ? " (vietinė peržiūra, simuliuotas prisijungimas)" : ""}
@@ -78,7 +79,8 @@ export function AtsakymaiView({
           <article key={submission.id} className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h2 className="text-lg font-semibold text-[#0f2744]">{submission.submitterName}</h2>
+                <h2 className="text-lg font-semibold text-[#0f2744]">{submission.clientName || submission.submitterName}</h2>
+                <p className="text-sm text-slate-600">Pateikė: {submission.submitterName}</p>
                 <p className="text-sm text-slate-500">{submission.submittedAtVilnius} (Europe/Vilnius)</p>
                 <p className="mt-1 text-sm text-slate-600">
                   El. paštas: {emailStatusLabel(submission.notificationStatus)}
