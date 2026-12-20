@@ -53,11 +53,10 @@ export async function sendSubmissionWebhook(body: WebhookBody): Promise<Notifica
       signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) {
-      return { status: "error", detail: `Webhook HTTP ${response.status}` };
+      return { status: "error", detail: "Webhook atsakė klaida" };
     }
     return { status: "sent" };
-  } catch (error) {
-    const detail = error instanceof Error ? error.message : "Webhook klaida";
-    return { status: "error", detail };
+  } catch {
+    return { status: "error", detail: "Nepavyko išsiųsti webhook" };
   }
 }

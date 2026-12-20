@@ -2,13 +2,6 @@
 
 import type { SubmissionRecord } from "@/lib/submissions";
 
-function emailStatusLabel(status: SubmissionRecord["notificationStatus"]) {
-  if (status === "sent") return "Išsiųsta";
-  if (status === "not_configured") return "El. paštas nesukonfigūruotas";
-  if (status === "error") return "Klaida siunčiant";
-  return status;
-}
-
 function webhookStatusLabel(status: SubmissionRecord["webhookStatus"]) {
   if (status === "sent") return "Išsiųsta";
   if (status === "not_configured") return "Webhook nesukonfigūruotas";
@@ -16,15 +9,11 @@ function webhookStatusLabel(status: SubmissionRecord["webhookStatus"]) {
   return status;
 }
 
-export function AtsakymaiView({
-  submissions,
-  viewerName,
-  simulated,
-}: {
-  submissions: SubmissionRecord[];
-  viewerName: string;
-  simulated: boolean;
-}) {
+export function AtsakymaiView({ submissions }: { submissions: SubmissionRecord[] }) {
+  async function logout() {
+    await fetch("/api/admin/logout", { method: "POST" });
+    window.location.reload();
+  }
   function downloadAll() {
     const blob = new Blob([JSON.stringify({ submissions }, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
@@ -53,18 +42,23 @@ export function AtsakymaiView({
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-teal-700">Drautoda</p>
             <h1 className="font-[family-name:var(--font-serif)] text-2xl text-[#0f2744]">Vadovaujančių asmenų anketa</h1>
             <p className="mt-1 text-sm text-slate-600">Pateiktos anketos</p>
-            <p className="mt-1 text-sm text-slate-500">
-              Peržiūri: {viewerName || "savininkas"}
-              {simulated ? " (vietinė peržiūra, simuliuotas prisijungimas)" : ""}
-            </p>
           </div>
-          <button
-            type="button"
-            onClick={downloadAll}
-            className="rounded-full bg-[#0f2744] px-4 py-2 text-sm font-semibold text-white"
-          >
-            Atsisiųsti JSON
-          </button>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={downloadAll}
+              className="rounded-full bg-[#0f2744] px-4 py-2 text-sm font-semibold text-white"
+            >
+              Atsisiųsti JSON
+            </button>
+            <button
+              type="button"
+              onClick={logout}
+              className="rounded-full border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700"
+            >
+              Atsijungti
+            </button>
+          </div>
         </div>
       </header>
 
@@ -82,10 +76,6 @@ export function AtsakymaiView({
                 <h2 className="text-lg font-semibold text-[#0f2744]">{submission.clientName || submission.submitterName}</h2>
                 <p className="text-sm text-slate-600">Pateikė: {submission.submitterName}</p>
                 <p className="text-sm text-slate-500">{submission.submittedAtVilnius} (Europe/Vilnius)</p>
-                <p className="mt-1 text-sm text-slate-600">
-                  El. paštas: {emailStatusLabel(submission.notificationStatus)}
-                  {submission.notificationDetail ? ` · ${submission.notificationDetail}` : ""}
-                </p>
                 <p className="mt-1 text-sm text-slate-600">
                   Webhook: {webhookStatusLabel(submission.webhookStatus)}
                   {submission.webhookDetail ? ` · ${submission.webhookDetail}` : ""}

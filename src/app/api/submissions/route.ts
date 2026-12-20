@@ -1,4 +1,5 @@
-import { requireIdentity } from "../../../../cursor/identity.js";
+import { requestIsAdmin } from "@/lib/admin-session";
+import { clientIp, hitRateLimit } from "@/lib/rate-limit";
 import { listSubmissions, saveSubmission } from "@/lib/submissions";
 import { parseIncomingState, validateForm } from "@/lib/validate";
 
@@ -45,6 +46,21 @@ async function readJsonBody(request: Request): Promise<unknown> {
 }
 
 export async function POST(request: Request) {
+  const contentType = request.headers.get("content-type") ?? "";
+  if (!contentType.toLowerCase().includes("application/json")) {
+    return Response.json({ error: "Neteisingas užklausos tipas." }, { status: 415 });
+  }
+
+  const ip = clientIp(request);
+  const ipLimited = await hitRateLimit(`submit-ip:${ip}`, 5, 15 * 60);
+  const globalLimited = await hitRateLimit("submit-global", 50, 60 * 60);
+  if (ipLimited || globalLimited) {
+    return Response.json(
+      { error: "Per daug anketų iš šio ryšio. Palaukite ir bandykite vėliau." },
+      { status: 429 },
+    );
+  }
+
   let body: unknown;
   try {
     body = await readJsonBody(request);
@@ -53,6 +69,13 @@ export async function POST(request: Request) {
       return Response.json({ error: "Per didelė užklausa." }, { status: 413 });
     }
     return Response.json({ error: "Neteisingas JSON." }, { status: 400 });
+  }
+
+  if (body && typeof body === "object" && "company_website" in body) {
+    const trap = (body as { company_website?: unknown }).company_website;
+    if (typeof trap !== "string" || trap.trim() !== "") {
+      return Response.json({ ok: true, id: "ignored", submittedAtVilnius: "" });
+    }
   }
 
   const state = parseIncomingState(body);
@@ -85,8 +108,9 @@ export async function POST(request: Request) {
 }
 
 export async function GET(request: Request) {
-  const identity = await requireIdentity(request);
-  if (identity instanceof Response) return identity;
+  if (!(await requestIsAdmin(request))) {
+    return Response.json({ error: "Unauthorized." }, { status: 401, headers: { "cache-control": "private, no-store" } });
+  }
 
   const submissions = await listSubmissions();
   return Response.json(

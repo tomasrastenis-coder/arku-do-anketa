@@ -1,4 +1,5 @@
-import { bearerMatchesSubmissionsToken, submissionsTokenConfigured } from "@/lib/api-token";
+import { requestIsAdmin } from "@/lib/admin-session";
+import { submissionsTokenConfigured } from "@/lib/api-token";
 import { getSubmission } from "@/lib/submissions";
 
 export const dynamic = "force-dynamic";
@@ -9,8 +10,8 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   if (!submissionsTokenConfigured()) {
     return Response.json({ error: "API token is not configured." }, { status: 503 });
   }
-  if (!bearerMatchesSubmissionsToken(request.headers.get("authorization"))) {
-    return Response.json({ error: "Unauthorized." }, { status: 401 });
+  if (!(await requestIsAdmin(request))) {
+    return Response.json({ error: "Unauthorized." }, { status: 401, headers: { "cache-control": "private, no-store" } });
   }
 
   const { id } = await context.params;

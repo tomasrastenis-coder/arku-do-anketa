@@ -8,6 +8,10 @@ export function submissionsTokenConfigured(): boolean {
   return (process.env.SUBMISSIONS_API_TOKEN?.trim() ?? "") !== "";
 }
 
+export function tokenMatches(provided: string, expected: string): boolean {
+  return timingSafeEqual(digest(provided), digest(expected));
+}
+
 export function bearerMatchesSubmissionsToken(header: string | null): boolean {
   const expected = process.env.SUBMISSIONS_API_TOKEN?.trim() ?? "";
   if (!expected || !header) return false;
@@ -15,5 +19,5 @@ export function bearerMatchesSubmissionsToken(header: string | null): boolean {
   if (!match) return false;
   const provided = match[1]?.trim() ?? "";
   if (!provided) return false;
-  return timingSafeEqual(digest(provided), digest(expected));
+  return tokenMatches(provided, expected);
 }

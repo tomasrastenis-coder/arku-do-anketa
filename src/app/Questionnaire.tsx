@@ -59,6 +59,7 @@ export function Questionnaire() {
   const [submitError, setSubmitError] = useState("");
   const [done, setDone] = useState<{ id: string; time: string } | null>(null);
   const [activeSection, setActiveSection] = useState("1");
+  const [companyWebsite, setCompanyWebsite] = useState("");
 
   useEffect(() => {
     const base = emptyFormState(klientas);
@@ -148,7 +149,7 @@ export function Questionnaire() {
       const response = await fetch("/api/submissions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(state),
+        body: JSON.stringify({ ...state, company_website: companyWebsite }),
       });
       const data = (await response.json()) as { ok?: boolean; id?: string; submittedAtVilnius?: string; error?: string; errors?: Record<string, string> };
       if (!response.ok || !data.ok) {
@@ -235,6 +236,17 @@ export function Questionnaire() {
         </section>
 
         <form onSubmit={onSubmit} className="mt-6 space-y-6" noValidate>
+          <div className="absolute -left-[9999px] h-0 w-0 overflow-hidden" aria-hidden="true">
+            <label htmlFor="company_website">Svetainė</label>
+            <input
+              id="company_website"
+              name="company_website"
+              tabIndex={-1}
+              autoComplete="off"
+              value={companyWebsite}
+              onChange={(event) => setCompanyWebsite(event.target.value)}
+            />
+          </div>
           <section id="dalis-1" className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm md:p-8">
             <h2 className="font-[family-name:var(--font-serif)] text-2xl text-[#0f2744]">1. Draudėjo duomenys</h2>
             <p className="mt-3 text-sm leading-6 text-slate-600">{klientas === "arku" ? PART1_NOTE_ARKU : PART1_NOTE}</p>

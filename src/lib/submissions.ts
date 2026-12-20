@@ -9,7 +9,7 @@ import {
   part1Changed,
   type FormState,
 } from "./form";
-import { sendSubmissionEmail, type NotificationStatus } from "./notify";
+import type { NotificationStatus } from "./notify";
 import { buildWebhookBody, sendSubmissionWebhook } from "./webhook";
 
 export type AnswerRecord = {
@@ -121,13 +121,6 @@ export async function saveSubmission(state: FormState, stage: string | null): Pr
     [id, time.iso, time.label, submitterName, JSON.stringify(payload), "pending", null, "pending", null, stage],
   );
 
-  const notification = await sendSubmissionEmail({
-    submitterName,
-    submittedAtVilnius: time.label,
-    changedCount: payload.part1Changes.length,
-    reviewPath: "/atsakymai",
-  });
-
   const webhook = await sendSubmissionWebhook(
     buildWebhookBody({
       id,
@@ -140,7 +133,7 @@ export async function saveSubmission(state: FormState, stage: string | null): Pr
     `update submissions
      set notification_status = $2, notification_detail = $3, webhook_status = $4, webhook_detail = $5
      where id = $1`,
-    [id, notification.status, notification.detail ?? null, webhook.status, webhook.detail ?? null],
+    [id, "not_configured", null, webhook.status, webhook.detail ?? null],
   );
 
   return {
@@ -150,8 +143,8 @@ export async function saveSubmission(state: FormState, stage: string | null): Pr
     clientName,
     submitterName,
     payload,
-    notificationStatus: notification.status,
-    notificationDetail: notification.detail ?? null,
+    notificationStatus: "not_configured",
+    notificationDetail: null,
     webhookStatus: webhook.status,
     webhookDetail: webhook.detail ?? null,
     stage,

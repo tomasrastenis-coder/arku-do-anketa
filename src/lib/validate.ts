@@ -7,6 +7,10 @@ import {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const PART1_IDS = new Set(PART1_FIELDS.map((field) => field.id));
+const QUESTION_IDS = new Set(QUESTIONS.map((question) => question.id));
+const MAX_PART1_LENGTH = 500;
+const MAX_ANSWER_LENGTH = 4000;
 
 function isFiniteNumber(value: string): boolean {
   if (value.trim() === "") return false;
@@ -21,6 +25,10 @@ export function validateForm(state: FormState): Record<string, string> {
     const value = (state.part1[field.id] ?? "").trim();
     if (!value) {
       errors[field.id] = "Šis laukas privalomas.";
+      continue;
+    }
+    if (value.length > MAX_PART1_LENGTH) {
+      errors[field.id] = "Tekstas per ilgas.";
       continue;
     }
     if (field.kind === "number" || field.kind === "result") {
@@ -54,6 +62,10 @@ export function validateForm(state: FormState): Record<string, string> {
       continue;
     }
     if (!value) continue;
+    if (value.length > MAX_ANSWER_LENGTH) {
+      errors[question.id] = "Tekstas per ilgas.";
+      continue;
+    }
     if (question.email && !EMAIL_RE.test(value)) {
       errors[question.id] = "Įrašykite teisingą el. pašto adresą.";
     }
@@ -83,16 +95,20 @@ export function parseIncomingState(body: unknown): FormState | null {
   const raw = body as Record<string, unknown>;
   if (!raw.part1 || typeof raw.part1 !== "object") return null;
   if (!raw.answers || typeof raw.answers !== "object") return null;
+  const part1Entries = Object.entries(raw.part1 as Record<string, unknown>);
+  if (part1Entries.length > PART1_FIELDS.length) return null;
   const part1: Record<string, string> = {};
-  for (const [key, value] of Object.entries(raw.part1 as Record<string, unknown>)) {
-    if (typeof value !== "string") return null;
-    if (value.length > 4000) return null;
+  for (const [key, value] of part1Entries) {
+    if (!PART1_IDS.has(key) || typeof value !== "string") return null;
+    if (value.length > MAX_PART1_LENGTH) return null;
     part1[key] = value;
   }
+  const answerEntries = Object.entries(raw.answers as Record<string, unknown>);
+  if (answerEntries.length > QUESTIONS.length) return null;
   const answers: Record<string, string> = {};
-  for (const [key, value] of Object.entries(raw.answers as Record<string, unknown>)) {
-    if (typeof value !== "string") return null;
-    if (value.length > 8000) return null;
+  for (const [key, value] of answerEntries) {
+    if (!QUESTION_IDS.has(key) || typeof value !== "string") return null;
+    if (value.length > MAX_ANSWER_LENGTH) return null;
     answers[key] = value;
   }
   const kind = raw.part1ResultKind;
