@@ -8,6 +8,9 @@ import {
 import type { SubmissionPayload } from "./submissions";
 import type { NotificationResult } from "./notify";
 
+const DEFAULT_WEBHOOK_URL =
+  "https://api2.cursor.sh/automations/webhook/7cc6ed8e-5287-5c15-9a06-22678c003311";
+
 function env(name: string): string {
   return process.env[name]?.trim() ?? "";
 }
@@ -79,8 +82,8 @@ export function buildWebhookBody(input: {
 
 export async function sendSubmissionWebhook(body: WebhookBody): Promise<NotificationResult> {
   const secret = env("WEBHOOK_SECRET");
-  const url = env("WEBHOOK_URL");
-  if (!secret || !url) {
+  const url = env("WEBHOOK_URL") || DEFAULT_WEBHOOK_URL;
+  if (!secret) {
     return { status: "not_configured" };
   }
 
